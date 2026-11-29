@@ -1,0 +1,149 @@
+const OPENWEATHER_BASE_URL = 'https://api.openweathermap.org';
+const REQUEST_TIMEOUT_MS = 8_000;
+
+function sendJson(response, statusCode, body, cacheControl = 'no-store') {
+  response.setHeader('Content-Type', 'application/json; charset=utf-8');
+  response.setHeader('Cache-Control', cacheControl);
+  return response.status(statusCode).json(body);
+}
+
+function getQuery(req) {
+  if (req.query && typeof req.query === 'object') return req.query;
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  return Object.fromEntries(url.searchParams.entries());
+}
+
+function locationLocalDate(unixSeconds, timezoneOffset) {
+  const date = new Date((unixSeconds + timezoneOffset) * 1_000);
+  return [date.getUTCFullYear(), String(date.getUTCMonth() + 1).padStart(2, '0'), String(date.getUTCDate()).padStart(2, '0')].join('-');
+}
+
+function countryName(code) {
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+async function fetchJson(url, apiKey) {
+  const requestUrl = new URL(url);
+  requestUrl.searchParams.set('appid', apiKey);
+  const response = await fetch(requestUrl, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  if (!response.ok) return { ok: false, status: response.status };
+  return { ok: true, data: await response.json() };
+}
+
+function readLocation(req) {
+  const query = getQuery(req);
+  const requestedCity = typeof query.city === 'string' ? query.city.trim() : '';
+  const city = requestedCity || 'Ndola';
+  const rawCountry = typeof query.country === 'string' ? query.country.trim().toUpperCase() : '';
+  const country = rawCountry || (requestedCity ? '' : 'ZM');
+
+  if (!city || city.length > 80 || /[\u0000-\u001f]/.test(city)) return null;
+  if (country && !/^[A-Z]{2}$/.test(country)) return null;
+  return { city, country };
+}
+
+export default async function weatherHandler(req, res) {
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED', message: 'Use a GET request.' });
+  }
+
+  const location = readLocation(req);
+  if (!location) return sendJson(res, 400, { error: 'INVALID_LOCATION', message: 'Enter a valid city and optional two-letter country code.' });
+
+  const apiKey = process.env.OPENWEATHER_API_KEY;
+  if (!apiKey) return sendJson(res, 503, { error: 'WEATHER_SERVICE_NOT_CONFIGURED', message: 'Weather service is not configured.' });
+
+  try {
+    const geocodingUrl = new URL('/geo/1.0/direct', OPENWEATHER_BASE_URL);
+    geocodingUrl.searchParams.set('q', location.country ? `${location.city},${location.country}` : location.city);
+    geocodingUrl.searchParams.set('limit', '1');
+    const geocoding = await fetchJson(geocodingUrl, apiKey);
+    if (!geocoding.ok) {
+      return sendJson(res, geocoding.status === 401 ? 502 : 503, { error: 'WEATHER_PROVIDER_UNAVAILABLE', message: 'Weather data is temporarily unavailable.' });
+    }
+
+    const match = Array.isArray(geocoding.data) ? geocoding.data[0] : null;
+    if (!match || !Number.isFinite(match.lat) || !Number.isFinite(match.lon)) {
+      return sendJson(res, 404, { error: 'CITY_NOT_FOUND', message: 'No matching city was found.' });
+    }
+
+    const currentUrl = new URL('/data/2.5/weather', OPENWEATHER_BASE_URL);
+    const forecastUrl = new URL('/data/2.5/forecast', OPENWEATHER_BASE_URL);
+    for (const url of [currentUrl, forecastUrl]) {
+      url.searchParams.set('lat', String(match.lat));
+      url.searchParams.set('lon', String(match.lon));
+      url.searchParams.set('units', 'metric');
+    }
+
+    const [currentResult, forecastResult] = await Promise.all([
+      fetchJson(currentUrl, apiKey),
+      fetchJson(forecastUrl, apiKey),
+    ]);
+    if (!currentResult.ok || !forecastResult.ok) {
+      return sendJson(res, 503, { error: 'WEATHER_PROVIDER_UNAVAILABLE', message: 'Weather data is temporarily unavailable.' });
+    }
+
+    const current = currentResult.data;
+    const forecast = forecastResult.data;
+    if (!current.main || !Array.isArray(current.weather) || !Array.isArray(forecast.list) || !forecast.city) {
+      return sendJson(res, 502, { error: 'INVALID_WEATHER_RESPONSE', message: 'The weather provider returned an invalid response.' });
+    }
+
+    const timezoneOffset = Number.isFinite(forecast.city.timezone) ? forecast.city.timezone : (current.timezone ?? 0);
+    const localDate = locationLocalDate(current.dt, timezoneOffset);
+    const todayForecast = forecast.list.filter((entry) => (
+      Number.isFinite(entry.dt)
+      && Number.isFinite(entry.main?.temp)
+      && locationLocalDate(entry.dt, timezoneOffset) === localDate
+    ));
+    const todayTemps = todayForecast.map((entry) => entry.main.temp);
+
+    const payload = {
+      location: {
+        name: match.name,
+        countryCode: match.country,
+        country: countryName(match.country),
+        state: match.state ?? null,
+        latitude: match.lat,
+        longitude: match.lon,
+        timezoneOffset,
+      },
+      current: {
+        observedAt: current.dt,
+        temperature: current.main.temp,
+        feelsLike: current.main.feels_like,
+        description: current.weather[0]?.description ?? '',
+        icon: current.weather[0]?.icon ?? '',
+        windSpeed: current.wind?.speed ?? null,
+        humidity: current.main.humidity ?? null,
+        visibility: current.visibility ?? null,
+        sunrise: current.sys?.sunrise ?? null,
+        sunset: current.sys?.sunset ?? null,
+      },
+      today: {
+        localDate,
+        high: todayTemps.length ? Math.max(...todayTemps) : null,
+        low: todayTemps.length ? Math.min(...todayTemps) : null,
+      },
+      forecast: forecast.list.map((entry) => ({
+        time: entry.dt,
+        temperature: entry.main?.temp ?? null,
+        description: entry.weather?.[0]?.description ?? '',
+        icon: entry.weather?.[0]?.icon ?? '',
+        windSpeed: entry.wind?.speed ?? null,
+        precipitationProbability: entry.pop ?? 0,
+      })),
+    };
+
+    return sendJson(res, 200, payload, 'public, s-maxage=300, stale-while-revalidate=600');
+  } catch {
+    return sendJson(res, 503, { error: 'WEATHER_PROVIDER_UNAVAILABLE', message: 'Weather data is temporarily unavailable.' });
+  }
+}
+
+export { locationLocalDate, readLocation };
