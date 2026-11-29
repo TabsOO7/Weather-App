@@ -68,7 +68,19 @@ Temperatures are stored in Celsius and converted for display using `F = C * 9/5 
 
 See [TESTING.md](TESTING.md) for actual automated and manual check results. The automated suite uses fixtures; live API checks are recorded separately. The deployment URL responds publicly and the Ndola and Lusaka API routes return live data. London and New York in the deployed revision still require a city-resolution update. Browser-based viewport checks and genuine screenshots have not been completed.
 
-Screenshots: **[Not captured yet; add genuine desktop and mobile screenshots under `docs/screenshots/`]**.
+## Screenshots
+
+Captured from the running local application with live weather data:
+
+![Desktop dashboard](docs/screenshots/desktop.png)
+
+![Mobile dashboard](docs/screenshots/mobile.png)
+
+![Fahrenheit unit selected on mobile](docs/screenshots/fahrenheit-mobile.png)
+
+![Ambiguous city search choices](docs/screenshots/city-search-choices.png)
+
+![Unknown city error and retry state](docs/screenshots/error-mobile.png)
 
 ## Attribution and AI assistance
 

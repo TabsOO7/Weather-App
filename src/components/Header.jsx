@@ -11,7 +11,6 @@ export default function Header({ unit, onUnitChange, dataStatus }) {
           <button className={unit === 'C' ? 'selected' : ''} onClick={() => onUnitChange('C')} aria-pressed={unit === 'C'}>°C</button>
           <button className={unit === 'F' ? 'selected' : ''} onClick={() => onUnitChange('F')} aria-pressed={unit === 'F'}>°F</button>
         </div>
-        <button className="avatar" aria-label="Profile">A</button>
       </div>
     </header>
   );

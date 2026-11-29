@@ -103,7 +103,7 @@ export default function WeatherApp() {
     <div className="app-shell" id="top">
       <Header unit={unit} onUnitChange={setUnit} dataStatus={status === 'ready' ? 'Live conditions' : status === 'loading' ? 'Loading weather' : 'Live data unavailable'} />
       <main className="dashboard">
-        <div className="welcome-row"><div><p className="eyebrow">WEATHER DASHBOARD</p><h1>Good morning, Alex <span>✦</span></h1><p className="welcome-copy">{weather ? `Live weather for ${weather.location.name}, ${weather.location.country}.` : 'Search a city to view live weather.'}</p></div><SearchBar onSearch={searchCity} /></div>
+        <div className="welcome-row"><div><p className="eyebrow">WEATHER DASHBOARD</p><h1>Weather around you <span>✦</span></h1><p className="welcome-copy">{weather ? `Live weather for ${weather.location.name}, ${weather.location.country}.` : 'Search a city to view live weather.'}</p></div><SearchBar onSearch={searchCity} /></div>
         <LocationChoices locations={locationChoices} onSelect={chooseLocation} />
         <CurrentWeather weather={weather} unit={unit} status={status} error={error} onRetry={retryWeather} />
         <div className="forecast-grid"><HourlyForecast weather={weather} unit={unit} /><FiveDayForecast weather={weather} unit={unit} /></div>
