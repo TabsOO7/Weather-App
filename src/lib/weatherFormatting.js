@@ -46,6 +46,16 @@ export function formatLocationHour(unixSeconds, timezoneOffset) {
   }).format(locationTime);
 }
 
+export function formatLocationDateLabel(unixSeconds, timezoneOffset) {
+  if (!Number.isFinite(unixSeconds) || !Number.isFinite(timezoneOffset)) return '—';
+  const locationTime = new Date((unixSeconds + timezoneOffset) * 1_000);
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'UTC',
+    month: 'short',
+    day: 'numeric',
+  }).format(locationTime);
+}
+
 export function selectUpcomingForecast(entries, currentTime, count = 8) {
   return entries
     .filter((entry) => Number.isFinite(entry.time) && entry.time > currentTime)
@@ -57,7 +67,7 @@ export function groupForecastByLocalDay(entries, timezoneOffset, todayLocalDate)
   const groups = new Map();
 
   for (const entry of entries) {
-    if (!Number.isFinite(entry.time) || !Number.isFinite(entry.temperature)) continue;
+    if (!Number.isFinite(entry.time)) continue;
     const localTime = new Date((entry.time + timezoneOffset) * 1_000);
     const localDate = [
       localTime.getUTCFullYear(),
@@ -88,12 +98,14 @@ export function groupForecastByLocalDay(entries, timezoneOffset, todayLocalDate)
       const icon = [...representative.icons.entries()].sort((left, right) => right[1] - left[1])[0]?.[0] ?? '';
       const [year, month, day] = date.split('-').map(Number);
       const localDate = new Date(Date.UTC(year, month - 1, day));
+      const highs = items.map((item) => item.tempMax).filter(Number.isFinite);
+      const lows = items.map((item) => item.tempMin).filter(Number.isFinite);
       return {
         date,
         day: date === todayLocalDate ? 'Today' : new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' }).format(localDate),
         dateLabel: new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(localDate),
-        high: Math.max(...items.map((item) => item.temperature)),
-        low: Math.min(...items.map((item) => item.temperature)),
+        high: highs.length ? Math.max(...highs) : null,
+        low: lows.length ? Math.min(...lows) : null,
         description: representative.condition,
         icon,
         isPartial: items.length < 8,

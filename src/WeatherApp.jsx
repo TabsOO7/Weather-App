@@ -6,6 +6,7 @@ import HourlyForecast from './components/HourlyForecast.jsx';
 import FiveDayForecast from './components/FiveDayForecast.jsx';
 import CitySummaries from './components/CitySummaries.jsx';
 import LocationChoices from './components/LocationChoices.jsx';
+import { formatLocationDateTime } from './lib/weatherFormatting.js';
 
 export default function WeatherApp() {
   const [unit, setUnit] = useState('C');
@@ -108,7 +109,10 @@ export default function WeatherApp() {
         <CurrentWeather weather={weather} unit={unit} status={status} error={error} onRetry={retryWeather} />
         <div className="forecast-grid"><HourlyForecast weather={weather} unit={unit} /><FiveDayForecast weather={weather} unit={unit} /></div>
         <CitySummaries cities={cityWeather} status={cityWeatherStatus} unit={unit} />
-        <footer>Weatherly <span>·</span> Weather information is provided by OpenWeather.</footer>
+        <footer>
+          <span>Weatherly <span>·</span> Weather information is provided by OpenWeather.</span>
+          {weather?.fetchedAt && <span>Last successful update: {formatLocationDateTime(weather.fetchedAt, weather.location.timezoneOffset).time} local time</span>}
+        </footer>
       </main>
     </div>
   );

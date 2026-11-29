@@ -10,11 +10,14 @@ function makeWeather(city) {
   const timezoneOffset = city === 'Ndola' ? 7_200 : 32_400;
   return {
     location: { name: city, countryCode, country, state: city === 'Ndola' ? 'Copperbelt' : null, timezoneOffset },
+    fetchedAt: currentTime,
     current: { observedAt: currentTime, temperature: 18, feelsLike: 17, description: 'broken clouds', icon: '04d', windSpeed: 2.1, humidity: 62, visibility: 10_000 },
     today: { localDate: '2026-11-25', high: 24, low: 13 },
     forecast: Array.from({ length: 40 }, (_, index) => ({
       time: currentTime + (index + 1) * 10_800,
       temperature: 19 + (index % 6),
+      tempMin: 15 + (index % 6),
+      tempMax: 24 + (index % 6),
       description: ['clouds', 'clear sky', 'clouds', 'light rain'][index % 4],
       icon: ['04d', '01d', '04d', '10d'][index % 4],
       windSpeed: 2 - index / 100,
@@ -44,8 +47,10 @@ describe('WeatherApp', () => {
     expect(await screen.findByText('2.1 m/s')).toBeInTheDocument();
     expect(document.querySelector('.date-line')?.textContent).toContain('9:05 AM');
     expect(document.querySelectorAll('.hour-item')).toHaveLength(8);
+    expect([...document.querySelectorAll('.hour-date')].map((node) => node.textContent)).toContain('Nov 26');
     expect(document.querySelectorAll('.day-row')).toHaveLength(5);
     expect(document.querySelector('.day-list')?.textContent).toContain('Today');
+    expect(document.querySelector('footer')?.textContent).toContain('Last successful update: 9:05 AM local time');
   });
 
   it('announces a loading state while the default weather request is pending', async () => {

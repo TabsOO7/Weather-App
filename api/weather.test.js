@@ -229,7 +229,7 @@ describe('weather endpoint', () => {
     expect(JSON.stringify(response.body)).not.toContain('private-test-key');
   });
 
-  it('geocodes Ndola and derives daily extrema from local forecast temperatures', async () => {
+  it('geocodes Ndola, derives daily extrema from forecast min/max, and timestamps the successful fetch', async () => {
     process.env.OPENWEATHER_API_KEY = 'test-key';
     const urls = [];
     const offset = 7_200;
@@ -246,9 +246,9 @@ describe('weather endpoint', () => {
     const forecast = {
       city: { name: 'Ndola', country: 'ZM', timezone: offset },
       list: [
-        { dt: localForecastTime(9), main: { temp: 13, temp_min: -70, temp_max: 80 }, weather: [{ description: 'clouds', icon: '04d' }], wind: { speed: 1 }, pop: 0.1 },
-        { dt: localForecastTime(15), main: { temp: 24, temp_min: -60, temp_max: 70 }, weather: [{ description: 'clear sky', icon: '01d' }], wind: { speed: 2 }, pop: 0 },
-        { dt: localForecastTime(12, 1), main: { temp: 19, temp_min: -50, temp_max: 60 }, weather: [{ description: 'clear sky', icon: '01d' }], wind: { speed: 2 }, pop: 0 },
+        { dt: localForecastTime(9), main: { temp: 13, temp_min: 11, temp_max: 16 }, weather: [{ description: 'clouds', icon: '04d' }], wind: { speed: 1 }, pop: 0.1 },
+        { dt: localForecastTime(15), main: { temp: 24, temp_min: 22, temp_max: 26 }, weather: [{ description: 'clear sky', icon: '01d' }], wind: { speed: 2 }, pop: 0 },
+        { dt: localForecastTime(12, 1), main: { temp: 19, temp_min: 17, temp_max: 21 }, weather: [{ description: 'clear sky', icon: '01d' }], wind: { speed: 2 }, pop: 0 },
       ],
     };
 
@@ -270,11 +270,13 @@ describe('weather endpoint', () => {
     expect(urls.every((url) => url.searchParams.get('appid') === 'test-key')).toBe(true);
     expect(response.body.location.name).toBe('Ndola');
     expect(response.body.location.country).toBe('Zambia');
-    expect(response.body.today.high).toBe(24);
-    expect(response.body.today.low).toBe(13);
+    expect(response.body.today.high).toBe(26);
+    expect(response.body.today.low).toBe(11);
     expect(response.body.current.temperature).toBe(18);
     expect(response.body.current.windSpeed).toBe(2.1);
     expect(response.body.forecast).toHaveLength(3);
+    expect(response.body.forecast[0]).toMatchObject({ tempMin: 11, tempMax: 16 });
+    expect(response.body.fetchedAt).toBeGreaterThan(0);
     expect(response.body.current.temperature).not.toBe(response.body.today.high);
   });
 });

@@ -16,3 +16,25 @@
     min-width: calc(50% - 7px);
   }
 }
+
+footer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+footer > span {
+  padding: 0;
+  color: #abb3be;
+}
+
+footer > span > span {
+  padding: 0 5px;
+  color: #d1d6dd;
+}
+
+.hour-date {
+  color: #9aa5b3;
+  font-size: 8px;
+  line-height: 10px;
+}

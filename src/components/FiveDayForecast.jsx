@@ -14,7 +14,7 @@ export default function FiveDayForecast({ weather, unit }) {
         {days.map((day) => <div className="day-row" key={day.date}>
           <div className="day-name"><strong>{day.day}</strong><span>{day.dateLabel}{day.isPartial ? ' · Partial' : ''}</span></div>
           <WeatherIcon type={day.icon} /><span className="day-condition">{day.description}</span>
-          <div className="day-range"><strong>{formatTemperature(day.high, unit)}°</strong><span>{formatTemperature(day.low, unit)}°</span></div>
+          <div className="day-range"><strong>{Number.isFinite(day.high) ? `${formatTemperature(day.high, unit)}°` : 'Unavailable'}</strong><span>{Number.isFinite(day.low) ? `${formatTemperature(day.low, unit)}°` : 'Unavailable'}</span></div>
         </div>)}
         {!days.length && <p className="forecast-empty">Live forecast data will appear here when available.</p>}
       </div>

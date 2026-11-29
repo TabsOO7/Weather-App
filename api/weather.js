@@ -179,10 +179,10 @@ export default async function weatherHandler(req, res) {
     const localDate = locationLocalDate(current.dt, timezoneOffset);
     const todayForecast = forecast.list.filter((entry) => (
       Number.isFinite(entry.dt)
-      && Number.isFinite(entry.main?.temp)
       && locationLocalDate(entry.dt, timezoneOffset) === localDate
     ));
-    const todayTemps = todayForecast.map((entry) => entry.main.temp);
+    const todayLows = todayForecast.map((entry) => entry.main?.temp_min).filter(Number.isFinite);
+    const todayHighs = todayForecast.map((entry) => entry.main?.temp_max).filter(Number.isFinite);
 
     const payload = {
       location: {
@@ -206,14 +206,17 @@ export default async function weatherHandler(req, res) {
         sunrise: current.sys?.sunrise ?? null,
         sunset: current.sys?.sunset ?? null,
       },
+      fetchedAt: Math.floor(Date.now() / 1_000),
       today: {
         localDate,
-        high: todayTemps.length ? Math.max(...todayTemps) : null,
-        low: todayTemps.length ? Math.min(...todayTemps) : null,
+        high: todayHighs.length ? Math.max(...todayHighs) : null,
+        low: todayLows.length ? Math.min(...todayLows) : null,
       },
       forecast: forecast.list.map((entry) => ({
         time: entry.dt,
         temperature: entry.main?.temp ?? null,
+        tempMin: entry.main?.temp_min ?? null,
+        tempMax: entry.main?.temp_max ?? null,
         description: entry.weather?.[0]?.description ?? '',
         icon: entry.weather?.[0]?.icon ?? '',
         windSpeed: entry.wind?.speed ?? null,

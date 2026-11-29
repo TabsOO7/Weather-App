@@ -50,9 +50,9 @@ npm run build
 
 The server geocodes the requested location, then loads current weather and five-day/three-hour forecast data. It returns the selected city's timezone offset. Forecast timestamps are shifted by that offset before clock formatting and local calendar-day grouping, so the device timezone does not determine forecast dates.
 
-Hourly forecast records are sorted chronologically, future records are selected, and the next eight available records are displayed. Daily records are grouped by local calendar date; the first five dates beginning today are shown. Daily highs and lows are the maximum and minimum available forecast `main.temp` samples. The representative condition is the most frequent description for the day; the earliest occurrence breaks ties. A date with fewer than eight samples is marked partial. Today's high and low use today's forecast samples only. Current-weather `temp_min` and `temp_max` are not used as daily extremes. If today's forecast samples are missing, the interface shows `Unavailable`.
+Hourly forecast records are sorted chronologically, future records are selected, and the next eight available records are displayed. Entries after midnight show their local date. Daily records are grouped by local calendar date; the first five dates beginning today are shown. Each day's low is the lowest available forecast `main.temp_min`; its high is the highest available forecast `main.temp_max`. The representative condition is the most frequent description for the day; the earliest occurrence breaks ties. A date with fewer than eight samples is marked partial. Today's high and low use today's forecast-entry `main.temp_max` and `main.temp_min` values only. Current-weather `temp_min` and `temp_max` are not used as daily extremes. If forecast extrema are missing, the interface shows `Unavailable`.
 
-Temperatures are stored in Celsius and converted for display using `F = C * 9/5 + 32`. Unit changes do not fetch weather again. Wind speed is supplied and displayed in metres per second (`m/s`).
+Temperatures are stored in Celsius and converted for display using `F = C * 9/5 + 32`. Unit changes do not fetch weather again. Wind speed is supplied and displayed in metres per second (`m/s`). The footer shows the time of the most recent successful weather response in the selected city's local time.
 
 ## Project structure
 
@@ -68,6 +68,8 @@ Temperatures are stored in Celsius and converted for display using `F = C * 9/5 
 ## Testing and known limitations
 
 See [TESTING.md](TESTING.md) for actual automated and manual check results. The automated suite uses fixtures; live API checks are recorded separately. The public deployment serves current weather and forecast data for Ndola, Lusaka, London, and New York. Chrome was used to inspect the desktop and mobile layouts and capture genuine screenshots.
+
+Daily extrema are estimates from the provider's available three-hour forecast samples, not guaranteed full-day measurements. Live data requires a valid OpenWeather key, network access, and available provider quota; partial forecast dates are labelled.
 
 ## Screenshots
 
