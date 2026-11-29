@@ -1,12 +1,14 @@
 import WeatherIcon from './WeatherIcon.jsx';
+import './currentWeather.css';
 import { formatLocationDateTime, formatTemperature, formatTemperatureWithUnit, formatWindSpeed } from '../lib/weatherFormatting.js';
 
-export default function CurrentWeather({ weather, unit, status, error }) {
+export default function CurrentWeather({ weather, unit, status, error, onRetry }) {
   if (!weather) {
     return (
       <section className="current-card current-status" aria-live="polite">
         <span className="eyebrow">CURRENT WEATHER</span>
-        <p>{status === 'loading' ? 'Loading live weather…' : error || 'Live weather is unavailable.'}</p>
+        <p role={status === 'loading' ? 'status' : 'alert'}>{status === 'loading' ? 'Loading live weather…' : error || 'Live weather is unavailable.'}</p>
+        {status === 'error' && <button className="retry-button" type="button" onClick={onRetry}>Try again</button>}
       </section>
     );
   }

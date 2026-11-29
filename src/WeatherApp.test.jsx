@@ -64,4 +64,23 @@ describe('WeatherApp', () => {
     expect(await screen.findByRole('heading', { name: 'Tokyo', level: 1 })).toBeInTheDocument();
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledWith('/api/weather?city=Tokyo', expect.any(Object)));
   });
+
+  it('shows provider errors and retries the selected city on request', async () => {
+    const ndolaRequests = { count: 0 };
+    vi.stubGlobal('fetch', vi.fn(async (input) => {
+      const url = new URL(input, 'http://localhost');
+      const city = url.searchParams.get('city') || 'Ndola';
+      if (city === 'Ndola' && ndolaRequests.count++ === 0) {
+        return { ok: false, json: async () => ({ message: 'Weather data is temporarily unavailable.' }) };
+      }
+      return { ok: true, json: async () => makeWeather(city) };
+    }));
+    render(<WeatherApp />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Weather data is temporarily unavailable.');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('heading', { name: 'Ndola' })).toBeInTheDocument();
+    expect(ndolaRequests.count).toBe(2);
+  });
 });

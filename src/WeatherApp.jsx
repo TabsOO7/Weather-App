@@ -11,6 +11,7 @@ export default function WeatherApp() {
   const [weather, setWeather] = useState(null);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
+  const [retryToken, setRetryToken] = useState(0);
   const [locationQuery, setLocationQuery] = useState({ city: 'Ndola', country: 'ZM' });
   const [cityWeather, setCityWeather] = useState([]);
   const [cityWeatherStatus, setCityWeatherStatus] = useState('loading');
@@ -33,7 +34,8 @@ export default function WeatherApp() {
       }));
       if (controller.signal.aborted) return;
       setCityWeather(results.filter((result) => result.status === 'fulfilled').map((result) => result.value));
-      setCityWeatherStatus(results.some((result) => result.status === 'fulfilled') ? 'ready' : 'error');
+      const successCount = results.filter((result) => result.status === 'fulfilled').length;
+      setCityWeatherStatus(successCount === results.length ? 'ready' : successCount ? 'partial' : 'error');
     }
 
     loadCityWeather();
@@ -60,7 +62,7 @@ export default function WeatherApp() {
 
     loadDefaultWeather();
     return () => controller.abort();
-  }, [locationQuery]);
+  }, [locationQuery, retryToken]);
 
   function searchCity(city) {
     setWeather(null);
@@ -69,12 +71,18 @@ export default function WeatherApp() {
     setLocationQuery({ city });
   }
 
+  function retryWeather() {
+    setError('');
+    setStatus('loading');
+    setRetryToken((token) => token + 1);
+  }
+
   return (
     <div className="app-shell" id="top">
       <Header unit={unit} onUnitChange={setUnit} dataStatus={status === 'ready' ? 'Live conditions' : status === 'loading' ? 'Loading weather' : 'Live data unavailable'} />
       <main className="dashboard">
         <div className="welcome-row"><div><p className="eyebrow">WEATHER DASHBOARD</p><h1>Good morning, Alex <span>✦</span></h1><p className="welcome-copy">{weather ? `Live weather for ${weather.location.name}, ${weather.location.country}.` : 'Search a city to view live weather.'}</p></div><SearchBar onSearch={searchCity} /></div>
-        <CurrentWeather weather={weather} unit={unit} status={status} error={error} />
+        <CurrentWeather weather={weather} unit={unit} status={status} error={error} onRetry={retryWeather} />
         <div className="forecast-grid"><HourlyForecast weather={weather} unit={unit} /><FiveDayForecast weather={weather} unit={unit} /></div>
         <CitySummaries cities={cityWeather} status={cityWeatherStatus} unit={unit} />
         <footer>Weatherly <span>·</span> Weather information is provided by OpenWeather.</footer>

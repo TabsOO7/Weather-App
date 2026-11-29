@@ -13,6 +13,7 @@ export default function CitySummaries({ cities, status, unit }) {
         </article>)}
       </div>
       {!cities.length && <p className="forecast-empty">{status === 'loading' ? 'Loading live city weather…' : 'Live weather for other cities is unavailable.'}</p>}
+      {cities.length > 0 && status === 'partial' && <p className="forecast-empty" role="status">Some city weather is temporarily unavailable.</p>}
     </section>
   );
 }
