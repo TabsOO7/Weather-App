@@ -9,10 +9,10 @@ export default function FiveDayForecast({ weather, unit }) {
 
   return (
     <section className="panel five-day-panel">
-      <SectionTitle title="5-day forecast" subtitle="The week ahead" action="⌑" />
+      <SectionTitle title="5-day forecast" subtitle="Today and the next four days" action="⌑" />
       <div className="day-list">
         {days.map((day) => <div className="day-row" key={day.date}>
-          <div className="day-name"><strong>{day.day}</strong><span>{day.dateLabel}</span></div>
+          <div className="day-name"><strong>{day.day}</strong><span>{day.dateLabel}{day.isPartial ? ' · Partial' : ''}</span></div>
           <WeatherIcon type={day.icon} /><span className="day-condition">{day.description}</span>
           <div className="day-range"><strong>{formatTemperature(day.high, unit)}°</strong><span>{formatTemperature(day.low, unit)}°</span></div>
         </div>)}

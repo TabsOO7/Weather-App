@@ -59,6 +59,8 @@ describe('weather endpoint', () => {
     expect(readLocation({ query: {} })).toEqual({ city: 'Ndola', country: 'ZM' });
     expect(readLocation({ query: { city: '  Tokyo  ' } })).toEqual({ city: 'Tokyo', country: '' });
     expect(readLocation({ query: { city: 'A'.repeat(81) } })).toBeNull();
+    expect(readLocation({ query: { lat: '-12.97', lon: '28.64', name: 'Ndola', country: 'ZM' } })).toMatchObject({ latitude: -12.97, longitude: 28.64 });
+    expect(readLocation({ query: { lat: '91', lon: '28.64', name: 'Invalid', country: 'ZM' } })).toBeNull();
   });
 
   it('returns a city-not-found response when geocoding returns no matches', async () => {
@@ -70,6 +72,53 @@ describe('weather endpoint', () => {
 
     expect(response.statusCode).toBe(404);
     expect(response.body.error).toBe('CITY_NOT_FOUND');
+  });
+
+  it('returns selectable choices instead of guessing when geocoding is ambiguous', async () => {
+    process.env.OPENWEATHER_API_KEY = 'test-key';
+    const urls = [];
+    vi.stubGlobal('fetch', async (input) => {
+      urls.push(new URL(input));
+      return {
+        ok: true,
+        json: async () => [
+          { name: 'Springfield', state: 'Illinois', country: 'US', lat: 39.8, lon: -89.6 },
+          { name: 'Springfield', state: 'Missouri', country: 'US', lat: 37.2, lon: -93.3 },
+        ],
+      };
+    });
+    const response = createResponse();
+
+    await weatherHandler({ method: 'GET', query: { city: 'Springfield' } }, response);
+
+    expect(response.statusCode).toBe(409);
+    expect(response.body.error).toBe('AMBIGUOUS_CITY');
+    expect(response.body.locations.map((location) => location.state)).toEqual(['Illinois', 'Missouri']);
+    expect(urls).toHaveLength(1);
+    expect(urls[0].searchParams.get('limit')).toBe('5');
+  });
+
+  it('uses selected coordinates without geocoding the city a second time', async () => {
+    process.env.OPENWEATHER_API_KEY = 'test-key';
+    const urls = [];
+    const observedAt = Math.floor(Date.now() / 1_000);
+    vi.stubGlobal('fetch', async (input) => {
+      const url = new URL(input);
+      urls.push(url);
+      const data = url.pathname.endsWith('/weather')
+        ? { dt: observedAt, timezone: -21_600, main: { temp: 17 }, weather: [{ description: 'clear sky', icon: '01d' }] }
+        : { city: { timezone: -21_600 }, list: [] };
+      return { ok: true, json: async () => data };
+    });
+    const response = createResponse();
+
+    await weatherHandler({ method: 'GET', query: { lat: '39.8', lon: '-89.6', name: 'Springfield', state: 'Illinois', country: 'US' } }, response);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body.location.name).toBe('Springfield');
+    expect(response.body.location.latitude).toBe(39.8);
+    expect(urls).toHaveLength(2);
+    expect(urls.every((url) => !url.pathname.includes('/geo/'))).toBe(true);
   });
 
   it('returns a sanitized timeout response without leaking provider details', async () => {

@@ -36,6 +36,19 @@ async function fetchJson(url, apiKey) {
 
 function readLocation(req) {
   const query = getQuery(req);
+  const hasCoordinates = query.lat !== undefined || query.lon !== undefined;
+  if (hasCoordinates) {
+    const latitude = Number(query.lat);
+    const longitude = Number(query.lon);
+    const city = typeof query.name === 'string' ? query.name.trim() : '';
+    const rawCountry = typeof query.country === 'string' ? query.country.trim().toUpperCase() : '';
+    const state = typeof query.state === 'string' ? query.state.trim() : '';
+    if (!city || city.length > 80 || !Number.isFinite(latitude) || latitude < -90 || latitude > 90
+      || !Number.isFinite(longitude) || longitude < -180 || longitude > 180
+      || !/^[A-Z]{2}$/.test(rawCountry)) return null;
+    return { city, country: rawCountry, state, latitude, longitude };
+  }
+
   const requestedCity = typeof query.city === 'string' ? query.city.trim() : '';
   const city = requestedCity || 'Ndola';
   const rawCountry = typeof query.country === 'string' ? query.country.trim().toUpperCase() : '';
@@ -59,19 +72,44 @@ export default async function weatherHandler(req, res) {
   if (!apiKey) return sendJson(res, 503, { error: 'WEATHER_SERVICE_NOT_CONFIGURED', message: 'Weather service is not configured.' });
 
   try {
-    const geocodingUrl = new URL('/geo/1.0/direct', OPENWEATHER_BASE_URL);
-    geocodingUrl.searchParams.set('q', location.country ? `${location.city},${location.country}` : location.city);
-    geocodingUrl.searchParams.set('limit', '1');
-    const geocoding = await fetchJson(geocodingUrl, apiKey);
-    if (!geocoding.ok) {
-      if (geocoding.status === 404) return sendJson(res, 404, { error: 'CITY_NOT_FOUND', message: 'No matching city was found.' });
-      const statusCode = geocoding.status === 401 ? 502 : 503;
-      return sendJson(res, statusCode, { error: 'WEATHER_PROVIDER_UNAVAILABLE', message: 'Weather data is temporarily unavailable.' });
-    }
+    let match = location.latitude === undefined ? null : {
+      name: location.city,
+      country: location.country,
+      state: location.state || undefined,
+      lat: location.latitude,
+      lon: location.longitude,
+    };
 
-    const match = Array.isArray(geocoding.data) ? geocoding.data[0] : null;
-    if (!match || !Number.isFinite(match.lat) || !Number.isFinite(match.lon)) {
-      return sendJson(res, 404, { error: 'CITY_NOT_FOUND', message: 'No matching city was found.' });
+    if (!match) {
+      const geocodingUrl = new URL('/geo/1.0/direct', OPENWEATHER_BASE_URL);
+      geocodingUrl.searchParams.set('q', location.country ? `${location.city},${location.country}` : location.city);
+      geocodingUrl.searchParams.set('limit', '5');
+      const geocoding = await fetchJson(geocodingUrl, apiKey);
+      if (!geocoding.ok) {
+        if (geocoding.status === 404) return sendJson(res, 404, { error: 'CITY_NOT_FOUND', message: 'No matching city was found.' });
+        const statusCode = geocoding.status === 401 ? 502 : 503;
+        return sendJson(res, statusCode, { error: 'WEATHER_PROVIDER_UNAVAILABLE', message: 'Weather data is temporarily unavailable.' });
+      }
+
+      const matches = Array.isArray(geocoding.data)
+        ? geocoding.data.filter((entry) => Number.isFinite(entry.lat) && Number.isFinite(entry.lon) && entry.name && entry.country)
+        : [];
+      if (!matches.length) return sendJson(res, 404, { error: 'CITY_NOT_FOUND', message: 'No matching city was found.' });
+      if (matches.length > 1) {
+        return sendJson(res, 409, {
+          error: 'AMBIGUOUS_CITY',
+          message: 'Several locations match that city. Choose one to continue.',
+          locations: matches.map((entry) => ({
+            name: entry.name,
+            countryCode: entry.country,
+            country: countryName(entry.country),
+            state: entry.state ?? null,
+            latitude: entry.lat,
+            longitude: entry.lon,
+          })),
+        });
+      }
+      [match] = matches;
     }
 
     const currentUrl = new URL('/data/2.5/weather', OPENWEATHER_BASE_URL);

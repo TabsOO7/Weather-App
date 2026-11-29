@@ -5,6 +5,8 @@ describe('weather formatting', () => {
   it('formats Celsius and Fahrenheit from live Celsius values', () => {
     expect(formatTemperature(18.4, 'C')).toBe('18');
     expect(formatTemperature(18.4, 'F')).toBe('65');
+    expect(formatTemperature(0, 'F')).toBe('32');
+    expect(formatTemperature(100, 'F')).toBe('212');
     expect(formatTemperature(null, 'C')).toBe('—');
     expect(formatTemperatureWithUnit(18.4, 'F')).toBe('65°F');
     expect(formatTemperatureWithUnit(null, 'C')).toBe('—');
@@ -26,31 +28,40 @@ describe('weather formatting', () => {
     expect(formatLocationHour(timestamp, 7_200)).toBe('9 AM');
   });
 
-  it('selects only forecast points in the upcoming 24 hours and sorts them', () => {
+  it('selects the next eight forecast points in chronological order across midnight', () => {
+    const timezoneOffset = 7_200;
+    const localTime = (day, hour) => Math.floor((Date.UTC(2026, 10, day, hour) - timezoneOffset * 1_000) / 1_000);
+    const currentTime = localTime(25, 20);
     const items = [
-      { time: 100_000 + 86_400 },
-      { time: 100_000 + 10_800 },
-      { time: 100_000 },
-      { time: 100_000 - 10_800 },
-      { time: 100_000 + 3_600 },
+      ...Array.from({ length: 10 }, (_, index) => ({ time: currentTime + (index + 1) * 10_800 })).reverse(),
+      { time: currentTime },
+      { time: currentTime - 10_800 },
     ];
-    expect(selectUpcomingForecast(items, 100_000)).toEqual([items[4], items[1], items[0]]);
+    const selected = selectUpcomingForecast(items, currentTime);
+    expect(selected).toHaveLength(8);
+    expect(selected.map((item) => item.time)).toEqual(Array.from({ length: 8 }, (_, index) => currentTime + (index + 1) * 10_800));
+    expect(new Date((selected[1].time + timezoneOffset) * 1_000).getUTCDate()).toBe(26);
   });
 
-  it('groups three-hour values by local date and derives daily extrema from forecast temperatures', () => {
+  it('groups five dates starting today, uses the most frequent condition, and derives daily extrema from samples', () => {
     const timezoneOffset = 7_200;
     const localTime = (day, hour) => Math.floor((Date.UTC(2026, 10, day, hour) - timezoneOffset * 1_000) / 1_000);
     const records = [
       { time: localTime(25, 18), temperature: 18, description: 'today', icon: '01d' },
       { time: localTime(26, 9), temperature: 10, temp_min: -80, temp_max: 80, description: 'cloudy', icon: '04d' },
       { time: localTime(26, 12), temperature: 19, description: 'overcast clouds', icon: '04d' },
-      { time: localTime(26, 15), temperature: 22, temp_min: -70, temp_max: 70, description: 'clear sky', icon: '01d' },
+      { time: localTime(26, 15), temperature: 22, temp_min: -70, temp_max: 70, description: 'cloudy', icon: '04d' },
       { time: localTime(27, 12), temperature: 16, description: 'light rain', icon: '10d' },
+      ...Array.from({ length: 8 }, (_, index) => ({ time: localTime(28, index * 3), temperature: 10 + index, description: 'cloudy', icon: '04d' })),
+      { time: localTime(29, 12), temperature: 9, description: 'clear sky', icon: '01d' },
     ];
 
     expect(groupForecastByLocalDay(records, timezoneOffset, '2026-11-25')).toEqual([
-      { date: '2026-11-26', day: 'Thu', dateLabel: 'Nov 26', high: 22, low: 10, description: 'overcast clouds', icon: '04d' },
-      { date: '2026-11-27', day: 'Fri', dateLabel: 'Nov 27', high: 16, low: 16, description: 'light rain', icon: '10d' },
+      { date: '2026-11-25', day: 'Today', dateLabel: 'Nov 25', high: 18, low: 18, description: 'today', icon: '01d', isPartial: true },
+      { date: '2026-11-26', day: 'Thu', dateLabel: 'Nov 26', high: 22, low: 10, description: 'cloudy', icon: '04d', isPartial: true },
+      { date: '2026-11-27', day: 'Fri', dateLabel: 'Nov 27', high: 16, low: 16, description: 'light rain', icon: '10d', isPartial: true },
+      { date: '2026-11-28', day: 'Sat', dateLabel: 'Nov 28', high: 17, low: 10, description: 'cloudy', icon: '04d', isPartial: false },
+      { date: '2026-11-29', day: 'Sun', dateLabel: 'Nov 29', high: 9, low: 9, description: 'clear sky', icon: '01d', isPartial: true },
     ]);
   });
 });

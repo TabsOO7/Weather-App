@@ -7,7 +7,7 @@ export default function CurrentWeather({ weather, unit, status, error, onRetry }
     return (
       <section className="current-card current-status" aria-live="polite">
         <span className="eyebrow">CURRENT WEATHER</span>
-        <p role={status === 'loading' ? 'status' : 'alert'}>{status === 'loading' ? 'Loading live weather…' : error || 'Live weather is unavailable.'}</p>
+        <p role={status === 'error' ? 'alert' : 'status'}>{status === 'loading' ? 'Loading live weather…' : status === 'choosing' ? 'Several locations match. Choose one below.' : error || 'Live weather is unavailable.'}</p>
         {status === 'error' && <button className="retry-button" type="button" onClick={onRetry}>Try again</button>}
       </section>
     );
@@ -15,6 +15,8 @@ export default function CurrentWeather({ weather, unit, status, error, onRetry }
 
   const { location, current, today } = weather;
   const localDateTime = formatLocationDateTime(current.observedAt, location.timezoneOffset);
+  const todayHigh = Number.isFinite(today.high) ? formatTemperatureWithUnit(today.high, unit) : 'Unavailable';
+  const todayLow = Number.isFinite(today.low) ? formatTemperatureWithUnit(today.low, unit) : 'Unavailable';
   return (
     <section className="current-card" aria-labelledby="current-title">
       <div className="current-topline"><span className="eyebrow">CURRENT WEATHER</span><span className="updated"><span /> Live observation</span></div>
@@ -28,7 +30,7 @@ export default function CurrentWeather({ weather, unit, status, error, onRetry }
       </div>
       <div className="current-bottom">
         <div className="feels-like"><span>Feels like</span><strong>{formatTemperatureWithUnit(current.feelsLike, unit)}</strong></div>
-        <div className="high-low"><span>H:<b>{formatTemperatureWithUnit(today.high, unit)}</b></span><span>L:<b>{formatTemperatureWithUnit(today.low, unit)}</b></span></div>
+        <div className="high-low"><span>H:<b>{todayHigh}</b></span><span>L:<b>{todayLow}</b></span></div>
         <div className="metric-list">
           <div><span className="metric-icon">◌</span><span>Humidity</span><strong>{current.humidity ?? '—'}{current.humidity == null ? '' : '%'}</strong></div>
           <div><span className="metric-icon">≋</span><span>Wind</span><strong>{formatWindSpeed(current.windSpeed, unit)}</strong></div>

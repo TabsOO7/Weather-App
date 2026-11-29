@@ -1,0 +1,44 @@
+.location-choice-panel {
+  margin: -8px 0 18px auto;
+  width: min(420px, 100%);
+  padding: 14px;
+  border: 1px solid #e9edf2;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.location-choice-panel h2 {
+  margin: 0 0 8px;
+  font: 700 12px Manrope, sans-serif;
+}
+
+.location-choice-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.location-choice-panel button {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  align-items: baseline;
+  padding: 8px 4px;
+  border: 0;
+  border-top: 1px solid #f0f2f5;
+  background: #fff;
+  text-align: left;
+  color: #344156;
+}
+
+.location-choice-panel button:hover,
+.location-choice-panel button:focus-visible {
+  color: #315fbd;
+  background: #f7f9fe;
+  outline-color: #5384e8;
+}
+
+.location-choice-panel button span {
+  color: #8994a5;
+  font-size: 11px;
+}

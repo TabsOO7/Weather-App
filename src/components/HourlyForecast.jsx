@@ -13,7 +13,7 @@ export default function HourlyForecast({ weather, unit }) {
       {forecast.length ? <div className="hourly-list">
         {forecast.map((item) => <div className="hour-item" key={item.time}>
           <span className="hour-time">{formatLocationHour(item.time, weather.location.timezoneOffset)}</span><WeatherIcon type={item.icon} />
-          <strong>{formatTemperature(item.temperature, unit)}°</strong><span className="rain-chance">☂ {Math.round(item.precipitationProbability * 100)}%</span>
+          <strong>{formatTemperature(item.temperature, unit)}°</strong><span className="hour-condition">{item.description}</span><span className="rain-chance">☂ {Math.round(item.precipitationProbability * 100)}%</span>
         </div>)}
       </div> : <p className="forecast-empty">Live forecast data will appear here when available.</p>}
     </section>

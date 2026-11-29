@@ -5,6 +5,7 @@ import CurrentWeather from './components/CurrentWeather.jsx';
 import HourlyForecast from './components/HourlyForecast.jsx';
 import FiveDayForecast from './components/FiveDayForecast.jsx';
 import CitySummaries from './components/CitySummaries.jsx';
+import LocationChoices from './components/LocationChoices.jsx';
 
 export default function WeatherApp() {
   const [unit, setUnit] = useState('C');
@@ -15,13 +16,14 @@ export default function WeatherApp() {
   const [locationQuery, setLocationQuery] = useState({ city: 'Ndola', country: 'ZM' });
   const [cityWeather, setCityWeather] = useState([]);
   const [cityWeatherStatus, setCityWeatherStatus] = useState('loading');
+  const [locationChoices, setLocationChoices] = useState([]);
 
   useEffect(() => {
     const controller = new AbortController();
     const places = [
-      { city: 'New York', country: 'US' },
+      { city: 'Lusaka', country: 'ZM' },
       { city: 'London', country: 'GB' },
-      { city: 'Tokyo', country: 'JP' },
+      { city: 'New York', country: 'US' },
     ];
 
     async function loadCityWeather() {
@@ -50,6 +52,11 @@ export default function WeatherApp() {
         const query = new URLSearchParams(locationQuery);
         const response = await fetch(`/api/weather?${query}`, { signal: controller.signal });
         const result = await response.json();
+        if (response.status === 409 && Array.isArray(result.locations)) {
+          setLocationChoices(result.locations);
+          setStatus('choosing');
+          return;
+        }
         if (!response.ok) throw new Error(result.message || 'Live weather is unavailable.');
         setWeather(result);
         setStatus('ready');
@@ -67,8 +74,23 @@ export default function WeatherApp() {
   function searchCity(city) {
     setWeather(null);
     setError('');
+    setLocationChoices([]);
     setStatus('loading');
     setLocationQuery({ city });
+  }
+
+  function chooseLocation(location) {
+    setLocationChoices([]);
+    setWeather(null);
+    setError('');
+    setStatus('loading');
+    setLocationQuery({
+      lat: String(location.latitude),
+      lon: String(location.longitude),
+      name: location.name,
+      country: location.countryCode,
+      state: location.state ?? '',
+    });
   }
 
   function retryWeather() {
@@ -82,6 +104,7 @@ export default function WeatherApp() {
       <Header unit={unit} onUnitChange={setUnit} dataStatus={status === 'ready' ? 'Live conditions' : status === 'loading' ? 'Loading weather' : 'Live data unavailable'} />
       <main className="dashboard">
         <div className="welcome-row"><div><p className="eyebrow">WEATHER DASHBOARD</p><h1>Good morning, Alex <span>✦</span></h1><p className="welcome-copy">{weather ? `Live weather for ${weather.location.name}, ${weather.location.country}.` : 'Search a city to view live weather.'}</p></div><SearchBar onSearch={searchCity} /></div>
+        <LocationChoices locations={locationChoices} onSelect={chooseLocation} />
         <CurrentWeather weather={weather} unit={unit} status={status} error={error} onRetry={retryWeather} />
         <div className="forecast-grid"><HourlyForecast weather={weather} unit={unit} /><FiveDayForecast weather={weather} unit={unit} /></div>
         <CitySummaries cities={cityWeather} status={cityWeatherStatus} unit={unit} />

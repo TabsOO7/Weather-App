@@ -46,11 +46,11 @@ export function formatLocationHour(unixSeconds, timezoneOffset) {
   }).format(locationTime);
 }
 
-export function selectUpcomingForecast(entries, currentTime, horizonHours = 24) {
-  const horizon = currentTime + horizonHours * 3_600;
+export function selectUpcomingForecast(entries, currentTime, count = 8) {
   return entries
-    .filter((entry) => Number.isFinite(entry.time) && entry.time > currentTime && entry.time <= horizon)
-    .sort((left, right) => left.time - right.time);
+    .filter((entry) => Number.isFinite(entry.time) && entry.time > currentTime)
+    .sort((left, right) => left.time - right.time)
+    .slice(0, count);
 }
 
 export function groupForecastByLocalDay(entries, timezoneOffset, todayLocalDate) {
@@ -64,8 +64,6 @@ export function groupForecastByLocalDay(entries, timezoneOffset, todayLocalDate)
       String(localTime.getUTCMonth() + 1).padStart(2, '0'),
       String(localTime.getUTCDate()).padStart(2, '0'),
     ].join('-');
-    if (localDate === todayLocalDate) continue;
-
     if (!groups.has(localDate)) groups.set(localDate, []);
     groups.get(localDate).push({ ...entry, localHour: localTime.getUTCHours() });
   }
@@ -73,20 +71,32 @@ export function groupForecastByLocalDay(entries, timezoneOffset, todayLocalDate)
   return [...groups.entries()]
     .sort(([left], [right]) => left.localeCompare(right))
     .slice(0, 5)
-    .map(([date, items]) => {
-      const representative = items.reduce((best, item) => (
-        Math.abs(item.localHour - 12) < Math.abs(best.localHour - 12) ? item : best
+    .map(([date, unsortedItems]) => {
+      const items = unsortedItems.sort((left, right) => left.time - right.time);
+      const conditionCounts = new Map();
+      for (const item of items) {
+        const condition = item.description?.trim() || 'Unavailable';
+        const normalizedCondition = condition.toLocaleLowerCase('en-US');
+        const conditionGroup = conditionCounts.get(normalizedCondition) ?? { condition, count: 0, icons: new Map() };
+        conditionGroup.count += 1;
+        if (item.icon) conditionGroup.icons.set(item.icon, (conditionGroup.icons.get(item.icon) ?? 0) + 1);
+        conditionCounts.set(normalizedCondition, conditionGroup);
+      }
+      const representative = [...conditionCounts.values()].reduce((best, condition) => (
+        condition.count > best.count ? condition : best
       ));
+      const icon = [...representative.icons.entries()].sort((left, right) => right[1] - left[1])[0]?.[0] ?? '';
       const [year, month, day] = date.split('-').map(Number);
       const localDate = new Date(Date.UTC(year, month - 1, day));
       return {
         date,
-        day: new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' }).format(localDate),
+        day: date === todayLocalDate ? 'Today' : new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' }).format(localDate),
         dateLabel: new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(localDate),
         high: Math.max(...items.map((item) => item.temperature)),
         low: Math.min(...items.map((item) => item.temperature)),
-        description: representative.description,
-        icon: representative.icon,
+        description: representative.condition,
+        icon,
+        isPartial: items.length < 8,
       };
     });
 }
