@@ -11,13 +11,15 @@ export default function WeatherApp() {
   const [weather, setWeather] = useState(null);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
+  const [locationQuery, setLocationQuery] = useState({ city: 'Ndola', country: 'ZM' });
 
   useEffect(() => {
     const controller = new AbortController();
 
     async function loadDefaultWeather() {
       try {
-        const response = await fetch('/api/weather?city=Ndola&country=ZM', { signal: controller.signal });
+        const query = new URLSearchParams(locationQuery);
+        const response = await fetch(`/api/weather?${query}`, { signal: controller.signal });
         const result = await response.json();
         if (!response.ok) throw new Error(result.message || 'Live weather is unavailable.');
         setWeather(result);
@@ -31,13 +33,20 @@ export default function WeatherApp() {
 
     loadDefaultWeather();
     return () => controller.abort();
-  }, []);
+  }, [locationQuery]);
+
+  function searchCity(city) {
+    setWeather(null);
+    setError('');
+    setStatus('loading');
+    setLocationQuery({ city });
+  }
 
   return (
     <div className="app-shell" id="top">
       <Header unit={unit} onUnitChange={setUnit} dataStatus={status === 'ready' ? 'Live conditions' : status === 'loading' ? 'Loading weather' : 'Live data unavailable'} />
       <main className="dashboard">
-        <div className="welcome-row"><div><p className="eyebrow">WEATHER DASHBOARD</p><h1>Good morning, Alex <span>✦</span></h1><p className="welcome-copy">Live weather for Ndola, Zambia.</p></div><SearchBar /></div>
+        <div className="welcome-row"><div><p className="eyebrow">WEATHER DASHBOARD</p><h1>Good morning, Alex <span>✦</span></h1><p className="welcome-copy">{weather ? `Live weather for ${weather.location.name}, ${weather.location.country}.` : 'Search a city to view live weather.'}</p></div><SearchBar onSearch={searchCity} /></div>
         <CurrentWeather weather={weather} unit={unit} status={status} error={error} />
         <div className="forecast-grid"><HourlyForecast weather={weather} unit={unit} /><FiveDayForecast weather={weather} unit={unit} /></div>
         <CitySummaries unit={unit} />

@@ -6,7 +6,7 @@ export default function CurrentWeather({ weather, unit, status, error }) {
     return (
       <section className="current-card current-status" aria-live="polite">
         <span className="eyebrow">CURRENT WEATHER</span>
-        <p>{status === 'loading' ? 'Loading live weather for Ndola…' : error || 'Live weather is unavailable.'}</p>
+        <p>{status === 'loading' ? 'Loading live weather…' : error || 'Live weather is unavailable.'}</p>
       </section>
     );
   }

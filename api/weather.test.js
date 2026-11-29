@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import weatherHandler from './weather.js';
+import weatherHandler, { readLocation } from './weather.js';
 
 const originalApiKey = process.env.OPENWEATHER_API_KEY;
 const originalFetch = globalThis.fetch;
@@ -54,6 +54,12 @@ test('reports missing configuration without revealing credentials', async () => 
   assert.equal(response.statusCode, 503);
   assert.equal(response.body.error, 'WEATHER_SERVICE_NOT_CONFIGURED');
   assert.equal(JSON.stringify(response.body).includes('test-key'), false);
+});
+
+test('uses Ndola, Zambia by default and accepts a trimmed city search', () => {
+  assert.deepEqual(readLocation({ query: {} }), { city: 'Ndola', country: 'ZM' });
+  assert.deepEqual(readLocation({ query: { city: '  Tokyo  ' } }), { city: 'Tokyo', country: '' });
+  assert.equal(readLocation({ query: { city: 'A'.repeat(81) } }), null);
 });
 
 test('geocodes Ndola and derives today high and low from local forecast slots', async () => {
