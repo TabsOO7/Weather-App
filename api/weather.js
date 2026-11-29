@@ -34,8 +34,30 @@ async function fetchJson(url, apiKey) {
   return { ok: true, data: await response.json() };
 }
 
+function providerFailure(results) {
+  const statuses = results.filter((result) => !result.ok).map((result) => result.status);
+  if (statuses.includes(401)) {
+    return {
+      status: 502,
+      body: { error: 'WEATHER_PROVIDER_AUTH_FAILED', message: 'The weather provider rejected its API credentials.' },
+    };
+  }
+  if (statuses.includes(429)) {
+    return {
+      status: 503,
+      body: { error: 'WEATHER_PROVIDER_RATE_LIMITED', message: 'The weather provider is receiving too many requests. Please try again shortly.' },
+    };
+  }
+  return {
+    status: 503,
+    body: { error: 'WEATHER_PROVIDER_UNAVAILABLE', message: 'Weather data is temporarily unavailable.' },
+  };
+}
+
 function readLocation(req) {
   const query = getQuery(req);
+  const requestedState = typeof query.state === 'string' ? query.state.trim() : '';
+  if (requestedState.length > 80 || /[\u0000-\u001f]/.test(requestedState)) return null;
   const hasCoordinates = query.lat !== undefined || query.lon !== undefined;
   if (hasCoordinates) {
     const latitude = Number(query.lat);
@@ -56,7 +78,7 @@ function readLocation(req) {
 
   if (!city || city.length > 80 || /[\u0000-\u001f]/.test(city)) return null;
   if (country && !/^[A-Z]{2}$/.test(country)) return null;
-  return { city, country };
+  return requestedState ? { city, country, state: requestedState } : { city, country };
 }
 
 export default async function weatherHandler(req, res) {
@@ -82,19 +104,30 @@ export default async function weatherHandler(req, res) {
 
     if (!match) {
       const geocodingUrl = new URL('/geo/1.0/direct', OPENWEATHER_BASE_URL);
-      geocodingUrl.searchParams.set('q', location.country ? `${location.city},${location.country}` : location.city);
+      const queryParts = [location.city, location.state, location.country].filter(Boolean);
+      geocodingUrl.searchParams.set('q', queryParts.join(','));
       geocodingUrl.searchParams.set('limit', '5');
       const geocoding = await fetchJson(geocodingUrl, apiKey);
       if (!geocoding.ok) {
         if (geocoding.status === 404) return sendJson(res, 404, { error: 'CITY_NOT_FOUND', message: 'No matching city was found.' });
-        const statusCode = geocoding.status === 401 ? 502 : 503;
-        return sendJson(res, statusCode, { error: 'WEATHER_PROVIDER_UNAVAILABLE', message: 'Weather data is temporarily unavailable.' });
+        const failure = providerFailure([geocoding]);
+        return sendJson(res, failure.status, failure.body);
       }
 
-      const matches = Array.isArray(geocoding.data)
+      let matches = Array.isArray(geocoding.data)
         ? geocoding.data.filter((entry) => Number.isFinite(entry.lat) && Number.isFinite(entry.lon) && entry.name && entry.country)
         : [];
+      if (location.state) {
+        const requestedState = location.state.toLocaleLowerCase();
+        matches = matches.filter((entry) => entry.state?.toLocaleLowerCase() === requestedState);
+      }
       if (!matches.length) return sendJson(res, 404, { error: 'CITY_NOT_FOUND', message: 'No matching city was found.' });
+      if (!location.state && matches.length > 1) {
+        const normalizedCity = location.city.toLocaleLowerCase().replace(/\s+/g, ' ');
+        const exactMatches = matches.filter((entry) => entry.name.toLocaleLowerCase().replace(/\s+/g, ' ') === normalizedCity);
+        if (exactMatches.length === 1) matches = exactMatches;
+        else if (exactMatches.length > 1) matches = exactMatches;
+      }
       if (matches.length > 1) {
         return sendJson(res, 409, {
           error: 'AMBIGUOUS_CITY',
@@ -125,7 +158,8 @@ export default async function weatherHandler(req, res) {
       fetchJson(forecastUrl, apiKey),
     ]);
     if (!currentResult.ok || !forecastResult.ok) {
-      return sendJson(res, 503, { error: 'WEATHER_PROVIDER_UNAVAILABLE', message: 'Weather data is temporarily unavailable.' });
+      const failure = providerFailure([currentResult, forecastResult]);
+      return sendJson(res, failure.status, failure.body);
     }
 
     const current = currentResult.data;

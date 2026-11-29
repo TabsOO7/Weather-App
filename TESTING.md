@@ -22,10 +22,11 @@ Recorded 29 November 2026. Automated application tests use controlled API fixtur
 | App shell | Local Vite serves the React document | Previously returned HTTP 200 with the root element | PASS |
 | Automated suite | All automated checks pass | `npm test -- --reporter=dot`: 3 files, 25 tests passed | PASS |
 | Production build | Vite creates frontend assets | `npm run build` succeeded on 29 November 2026 | PASS |
-| Live OpenWeather API | Returns real Ndola data | Configured local request returned `WEATHER_PROVIDER_UNAVAILABLE`; direct provider request failed before an HTTP status was received | FAIL / UNVERIFIED |
+| Local live OpenWeather API | Returns real data for all required locations | With the host system CA enabled, local server requests returned current conditions and 40 forecast records for Ndola, Lusaka, London, and New York (New York State) | PASS |
+| Production live API | Returns real data for default and summary cities | Public deployment returned Ndola and Lusaka data; London and New York still return ambiguous-city responses in that deployed revision | PARTIAL |
 | Desktop/mobile overflow | No horizontal overflow at target viewports | Browser viewport inspection is not available in this environment | NOT RUN |
 | Genuine screenshots | Desktop and mobile screenshots are saved | No browser screenshot has been captured | NOT RUN |
-| Public deployment | Page and weather API are usable without Vercel sign-in | Prior check redirected to Vercel SSO; later checks timed out before an HTTP status | NOT VERIFIED |
+| Public deployment | Page and weather API are usable without Vercel sign-in | Supplied deployment URL returned HTTP 200 for the page and Ndola API. Updated city-resolution fix is not yet in that deployed revision | PARTIAL |
 | Secret absent from built bundle | Exact local key is not in built assets | Exact-value scan found no match; variable name and provider app-id query were also absent | PASS |
 | Secret absent from Git | Local key is not in repository history | Scanned 143 Git blobs; no exact-value match. `.env.local` is ignored and untracked | PASS |
 

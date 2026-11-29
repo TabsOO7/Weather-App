@@ -58,6 +58,8 @@ describe('weather endpoint', () => {
   it('uses Ndola, Zambia by default and accepts a trimmed city search', () => {
     expect(readLocation({ query: {} })).toEqual({ city: 'Ndola', country: 'ZM' });
     expect(readLocation({ query: { city: '  Tokyo  ' } })).toEqual({ city: 'Tokyo', country: '' });
+    expect(readLocation({ query: { city: 'New York', state: 'New York', country: 'US' } })).toEqual({ city: 'New York', country: 'US', state: 'New York' });
+    expect(readLocation({ query: { city: 'London', state: 'x'.repeat(81) } })).toBeNull();
     expect(readLocation({ query: { city: 'A'.repeat(81) } })).toBeNull();
     expect(readLocation({ query: { lat: '-12.97', lon: '28.64', name: 'Ndola', country: 'ZM' } })).toMatchObject({ latitude: -12.97, longitude: 28.64 });
     expect(readLocation({ query: { lat: '91', lon: '28.64', name: 'Invalid', country: 'ZM' } })).toBeNull();
@@ -96,6 +98,57 @@ describe('weather endpoint', () => {
     expect(response.body.locations.map((location) => location.state)).toEqual(['Illinois', 'Missouri']);
     expect(urls).toHaveLength(1);
     expect(urls[0].searchParams.get('limit')).toBe('5');
+  });
+
+  it('selects one exact city match over a less exact same-country result', async () => {
+    process.env.OPENWEATHER_API_KEY = 'test-key';
+    const currentTime = Math.floor(Date.now() / 1_000);
+    vi.stubGlobal('fetch', async (input) => {
+      const url = new URL(input);
+      if (url.pathname.includes('/geo/')) {
+        return { ok: true, json: async () => [
+          { name: 'London', state: 'England', country: 'GB', lat: 51.5, lon: -0.12 },
+          { name: 'City of London', state: 'England', country: 'GB', lat: 51.51, lon: -0.09 },
+        ] };
+      }
+      const body = url.pathname.endsWith('/weather')
+        ? { dt: currentTime, main: { temp: 18 }, weather: [{ description: 'cloudy', icon: '04d' }] }
+        : { city: { timezone: 0 }, list: [] };
+      return { ok: true, json: async () => body };
+    });
+    const response = createResponse();
+
+    await weatherHandler({ method: 'GET', query: { city: 'London', country: 'GB' } }, response);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body.location.name).toBe('London');
+  });
+
+  it('uses the requested state to resolve repeated exact city names', async () => {
+    process.env.OPENWEATHER_API_KEY = 'test-key';
+    const currentTime = Math.floor(Date.now() / 1_000);
+    let geocodingQuery;
+    vi.stubGlobal('fetch', async (input) => {
+      const url = new URL(input);
+      if (url.pathname.includes('/geo/')) {
+        geocodingQuery = url.searchParams.get('q');
+        return { ok: true, json: async () => [
+          { name: 'New York', state: 'New York', country: 'US', lat: 40.7, lon: -74 },
+          { name: 'New York', state: 'Texas', country: 'US', lat: 32.1, lon: -95.7 },
+        ] };
+      }
+      const body = url.pathname.endsWith('/weather')
+        ? { dt: currentTime, main: { temp: 18 }, weather: [{ description: 'cloudy', icon: '04d' }] }
+        : { city: { timezone: -14_400 }, list: [] };
+      return { ok: true, json: async () => body };
+    });
+    const response = createResponse();
+
+    await weatherHandler({ method: 'GET', query: { city: 'New York', state: 'New York', country: 'US' } }, response);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body.location.state).toBe('New York');
+    expect(geocodingQuery).toBe('New York,New York,US');
   });
 
   it('uses selected coordinates without geocoding the city a second time', async () => {
@@ -144,6 +197,36 @@ describe('weather endpoint', () => {
     expect(response.statusCode).toBe(503);
     expect(response.body.error).toBe('WEATHER_PROVIDER_UNAVAILABLE');
     expect(JSON.stringify(response.body)).not.toContain('ECONNRESET');
+  });
+
+  it('reports rejected provider credentials without exposing the key', async () => {
+    process.env.OPENWEATHER_API_KEY = 'private-test-key';
+    vi.stubGlobal('fetch', async () => ({ ok: false, status: 401 }));
+    const response = createResponse();
+
+    await weatherHandler({ method: 'GET', query: {} }, response);
+
+    expect(response.statusCode).toBe(502);
+    expect(response.body.error).toBe('WEATHER_PROVIDER_AUTH_FAILED');
+    expect(JSON.stringify(response.body)).not.toContain('private-test-key');
+  });
+
+  it('reports provider rate limiting distinctly and safely', async () => {
+    process.env.OPENWEATHER_API_KEY = 'private-test-key';
+    vi.stubGlobal('fetch', async (input) => {
+      const url = new URL(input);
+      if (url.pathname.includes('/geo/')) {
+        return { ok: true, json: async () => [{ name: 'Ndola', country: 'ZM', lat: -12.97, lon: 28.64 }] };
+      }
+      return { ok: false, status: 429 };
+    });
+    const response = createResponse();
+
+    await weatherHandler({ method: 'GET', query: {} }, response);
+
+    expect(response.statusCode).toBe(503);
+    expect(response.body.error).toBe('WEATHER_PROVIDER_RATE_LIMITED');
+    expect(JSON.stringify(response.body)).not.toContain('private-test-key');
   });
 
   it('geocodes Ndola and derives daily extrema from local forecast temperatures', async () => {

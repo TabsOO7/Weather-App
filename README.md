@@ -66,7 +66,7 @@ Temperatures are stored in Celsius and converted for display using `F = C * 9/5 
 
 ## Testing and known limitations
 
-See [TESTING.md](TESTING.md) for actual automated and manual check results. The automated suite uses fixtures; it does not establish live OpenWeather behavior. In the latest recorded local check, the weather endpoint returned `WEATHER_PROVIDER_UNAVAILABLE`; browser-based viewport checks and screenshots have not been completed. The public deployment has been created, but public access and live API behavior are not yet verified.
+See [TESTING.md](TESTING.md) for actual automated and manual check results. The automated suite uses fixtures; live API checks are recorded separately. The deployment URL responds publicly and the Ndola and Lusaka API routes return live data. London and New York in the deployed revision still require a city-resolution update. Browser-based viewport checks and genuine screenshots have not been completed.
 
 Screenshots: **[Not captured yet; add genuine desktop and mobile screenshots under `docs/screenshots/`]**.
 
@@ -77,5 +77,5 @@ Weather data and weather icon codes are provided by OpenWeather. The interface u
 ## Repository and deployment
 
 - GitHub: https://github.com/TabsOO7/Weather-App
-- Vercel deployment URL supplied for verification: https://weather-hv53vfj4x-tabsoo7s-projects.vercel.app/
-- Deployment status: **Created; public accessibility and live API remain unverified.**
+- Vercel deployment URL supplied for verification: https://weather-app-seven-eosin-14.vercel.app/
+- Deployment status: **Public page verified; Ndola and Lusaka live API verified; London/New York geocoding fix is being deployed.**

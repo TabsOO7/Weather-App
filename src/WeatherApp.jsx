@@ -23,7 +23,7 @@ export default function WeatherApp() {
     const places = [
       { city: 'Lusaka', country: 'ZM' },
       { city: 'London', country: 'GB' },
-      { city: 'New York', country: 'US' },
+      { city: 'New York', state: 'New York', country: 'US' },
     ];
 
     async function loadCityWeather() {
