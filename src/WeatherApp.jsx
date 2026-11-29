@@ -39,9 +39,9 @@ export default function WeatherApp() {
       <main className="dashboard">
         <div className="welcome-row"><div><p className="eyebrow">WEATHER DASHBOARD</p><h1>Good morning, Alex <span>✦</span></h1><p className="welcome-copy">Live weather for Ndola, Zambia.</p></div><SearchBar /></div>
         <CurrentWeather weather={weather} unit={unit} status={status} error={error} />
-        <div className="forecast-grid"><HourlyForecast unit={unit} /><FiveDayForecast unit={unit} /></div>
+        <div className="forecast-grid"><HourlyForecast weather={weather} unit={unit} /><FiveDayForecast unit={unit} /></div>
         <CitySummaries unit={unit} />
-        <footer>Weatherly <span>·</span> Current conditions are live; hourly, five-day and other-city cards remain sample data.</footer>
+        <footer>Weatherly <span>·</span> Current conditions and the upcoming 24 hours use live data; five-day and other-city cards remain sample data.</footer>
       </main>
     </div>
   );

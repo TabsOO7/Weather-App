@@ -36,3 +36,19 @@ export function formatLocationDateTime(unixSeconds, timezoneOffset) {
     }).format(locationTime),
   };
 }
+
+export function formatLocationHour(unixSeconds, timezoneOffset) {
+  if (!Number.isFinite(unixSeconds) || !Number.isFinite(timezoneOffset)) return '—';
+  const locationTime = new Date((unixSeconds + timezoneOffset) * 1_000);
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'UTC',
+    hour: 'numeric',
+  }).format(locationTime);
+}
+
+export function selectUpcomingForecast(entries, currentTime, horizonHours = 24) {
+  const horizon = currentTime + horizonHours * 3_600;
+  return entries
+    .filter((entry) => Number.isFinite(entry.time) && entry.time > currentTime && entry.time <= horizon)
+    .sort((left, right) => left.time - right.time);
+}

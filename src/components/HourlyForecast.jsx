@@ -1,17 +1,21 @@
-import { hourlyForecast } from '../data/sampleWeather.js';
 import WeatherIcon from './WeatherIcon.jsx';
 import SectionTitle from './SectionTitle.jsx';
+import { formatLocationHour, formatTemperature, selectUpcomingForecast } from '../lib/weatherFormatting.js';
 
-export default function HourlyForecast({ unit }) {
+export default function HourlyForecast({ weather, unit }) {
+  const forecast = weather
+    ? selectUpcomingForecast(weather.forecast, weather.current.observedAt)
+    : [];
+
   return (
     <section className="panel hourly-panel">
       <SectionTitle title="Next 24 hours" subtitle="Hourly forecast" action="Next 24h  ˅" />
-      <div className="hourly-list">
-        {hourlyForecast.map((hour) => <div className="hour-item" key={hour.time}>
-          <span className="hour-time">{hour.time}</span><WeatherIcon type={hour.icon} />
-          <strong>{hour.temperatures[unit]}°</strong><span className="rain-chance">☂ {hour.rain}</span>
+      {forecast.length ? <div className="hourly-list">
+        {forecast.map((item) => <div className="hour-item" key={item.time}>
+          <span className="hour-time">{formatLocationHour(item.time, weather.location.timezoneOffset)}</span><WeatherIcon type={item.icon} />
+          <strong>{formatTemperature(item.temperature, unit)}°</strong><span className="rain-chance">☂ {Math.round(item.precipitationProbability * 100)}%</span>
         </div>)}
-      </div>
+      </div> : <p className="forecast-empty">Live forecast data will appear here when available.</p>}
     </section>
   );
 }
