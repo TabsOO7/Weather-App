@@ -64,7 +64,9 @@ export default async function weatherHandler(req, res) {
     geocodingUrl.searchParams.set('limit', '1');
     const geocoding = await fetchJson(geocodingUrl, apiKey);
     if (!geocoding.ok) {
-      return sendJson(res, geocoding.status === 401 ? 502 : 503, { error: 'WEATHER_PROVIDER_UNAVAILABLE', message: 'Weather data is temporarily unavailable.' });
+      if (geocoding.status === 404) return sendJson(res, 404, { error: 'CITY_NOT_FOUND', message: 'No matching city was found.' });
+      const statusCode = geocoding.status === 401 ? 502 : 503;
+      return sendJson(res, statusCode, { error: 'WEATHER_PROVIDER_UNAVAILABLE', message: 'Weather data is temporarily unavailable.' });
     }
 
     const match = Array.isArray(geocoding.data) ? geocoding.data[0] : null;
@@ -90,11 +92,18 @@ export default async function weatherHandler(req, res) {
 
     const current = currentResult.data;
     const forecast = forecastResult.data;
-    if (!current.main || !Array.isArray(current.weather) || !Array.isArray(forecast.list) || !forecast.city) {
+    if (!Number.isFinite(current.dt)
+      || !Number.isFinite(current.main?.temp)
+      || !Array.isArray(current.weather)
+      || !current.weather[0]
+      || !Array.isArray(forecast.list)
+      || !forecast.city) {
       return sendJson(res, 502, { error: 'INVALID_WEATHER_RESPONSE', message: 'The weather provider returned an invalid response.' });
     }
 
-    const timezoneOffset = Number.isFinite(forecast.city.timezone) ? forecast.city.timezone : (current.timezone ?? 0);
+    const timezoneOffset = Number.isFinite(forecast.city.timezone)
+      ? forecast.city.timezone
+      : Number.isFinite(current.timezone) ? current.timezone : 0;
     const localDate = locationLocalDate(current.dt, timezoneOffset);
     const todayForecast = forecast.list.filter((entry) => (
       Number.isFinite(entry.dt)
@@ -141,7 +150,10 @@ export default async function weatherHandler(req, res) {
     };
 
     return sendJson(res, 200, payload, 'public, s-maxage=300, stale-while-revalidate=600');
-  } catch {
+  } catch (error) {
+    if (error?.name === 'TimeoutError') {
+      return sendJson(res, 504, { error: 'WEATHER_PROVIDER_TIMEOUT', message: 'The weather provider did not respond in time.' });
+    }
     return sendJson(res, 503, { error: 'WEATHER_PROVIDER_UNAVAILABLE', message: 'Weather data is temporarily unavailable.' });
   }
 }

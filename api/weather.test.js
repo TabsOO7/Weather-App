@@ -61,6 +61,42 @@ describe('weather endpoint', () => {
     expect(readLocation({ query: { city: 'A'.repeat(81) } })).toBeNull();
   });
 
+  it('returns a city-not-found response when geocoding returns no matches', async () => {
+    process.env.OPENWEATHER_API_KEY = 'test-key';
+    vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => [] }));
+    const response = createResponse();
+
+    await weatherHandler({ method: 'GET', query: { city: 'No such city' } }, response);
+
+    expect(response.statusCode).toBe(404);
+    expect(response.body.error).toBe('CITY_NOT_FOUND');
+  });
+
+  it('returns a sanitized timeout response without leaking provider details', async () => {
+    process.env.OPENWEATHER_API_KEY = 'test-key';
+    vi.stubGlobal('fetch', async () => { throw Object.assign(new Error('test-key socket details'), { name: 'TimeoutError' }); });
+    const response = createResponse();
+
+    await weatherHandler({ method: 'GET', query: {} }, response);
+
+    expect(response.statusCode).toBe(504);
+    expect(response.body.error).toBe('WEATHER_PROVIDER_TIMEOUT');
+    expect(JSON.stringify(response.body)).not.toContain('test-key');
+    expect(JSON.stringify(response.body)).not.toContain('socket details');
+  });
+
+  it('maps network failures to a generic temporary error', async () => {
+    process.env.OPENWEATHER_API_KEY = 'test-key';
+    vi.stubGlobal('fetch', async () => { throw new Error('ECONNRESET: test-key'); });
+    const response = createResponse();
+
+    await weatherHandler({ method: 'GET', query: {} }, response);
+
+    expect(response.statusCode).toBe(503);
+    expect(response.body.error).toBe('WEATHER_PROVIDER_UNAVAILABLE');
+    expect(JSON.stringify(response.body)).not.toContain('ECONNRESET');
+  });
+
   it('geocodes Ndola and derives daily extrema from local forecast temperatures', async () => {
     process.env.OPENWEATHER_API_KEY = 'test-key';
     const urls = [];
