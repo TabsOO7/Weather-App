@@ -1,17 +1,18 @@
-import { citySummaries } from '../data/sampleWeather.js';
 import WeatherIcon from './WeatherIcon.jsx';
 import SectionTitle from './SectionTitle.jsx';
+import { formatTemperature } from '../lib/weatherFormatting.js';
 
-export default function CitySummaries({ unit }) {
+export default function CitySummaries({ cities, status, unit }) {
   return (
     <section className="cities-section">
       <SectionTitle title="Around the world" subtitle="Weather in other cities" action="View all  ↗" />
       <div className="city-grid">
-        {citySummaries.map((city) => <article className="city-card" key={city.city}>
-          <div className="city-card-top"><div><h3>{city.city}</h3><p>{city.country}</p></div><WeatherIcon type={city.icon} /></div>
-          <div className="city-card-bottom"><div><strong>{city.temperatures[unit]}°</strong><span>{city.condition}</span></div><div className="city-high-low"><span>H: {city.high[unit]}°</span><span>L: {city.low[unit]}°</span></div></div>
+        {cities.map(({ location, current, today }) => <article className="city-card" key={`${location.name}-${location.countryCode}`}>
+          <div className="city-card-top"><div><h3>{location.name}</h3><p>{location.country}</p></div><WeatherIcon type={current.icon} /></div>
+          <div className="city-card-bottom"><div><strong>{formatTemperature(current.temperature, unit)}°</strong><span>{current.description}</span></div><div className="city-high-low"><span>H: {formatTemperature(today.high, unit)}°</span><span>L: {formatTemperature(today.low, unit)}°</span></div></div>
         </article>)}
       </div>
+      {!cities.length && <p className="forecast-empty">{status === 'loading' ? 'Loading live city weather…' : 'Live weather for other cities is unavailable.'}</p>}
     </section>
   );
 }

@@ -12,6 +12,33 @@ export default function WeatherApp() {
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
   const [locationQuery, setLocationQuery] = useState({ city: 'Ndola', country: 'ZM' });
+  const [cityWeather, setCityWeather] = useState([]);
+  const [cityWeatherStatus, setCityWeatherStatus] = useState('loading');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const places = [
+      { city: 'New York', country: 'US' },
+      { city: 'London', country: 'GB' },
+      { city: 'Tokyo', country: 'JP' },
+    ];
+
+    async function loadCityWeather() {
+      const results = await Promise.allSettled(places.map(async (place) => {
+        const query = new URLSearchParams(place);
+        const response = await fetch(`/api/weather?${query}`, { signal: controller.signal });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || 'City weather is unavailable.');
+        return result;
+      }));
+      if (controller.signal.aborted) return;
+      setCityWeather(results.filter((result) => result.status === 'fulfilled').map((result) => result.value));
+      setCityWeatherStatus(results.some((result) => result.status === 'fulfilled') ? 'ready' : 'error');
+    }
+
+    loadCityWeather();
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -49,8 +76,8 @@ export default function WeatherApp() {
         <div className="welcome-row"><div><p className="eyebrow">WEATHER DASHBOARD</p><h1>Good morning, Alex <span>✦</span></h1><p className="welcome-copy">{weather ? `Live weather for ${weather.location.name}, ${weather.location.country}.` : 'Search a city to view live weather.'}</p></div><SearchBar onSearch={searchCity} /></div>
         <CurrentWeather weather={weather} unit={unit} status={status} error={error} />
         <div className="forecast-grid"><HourlyForecast weather={weather} unit={unit} /><FiveDayForecast weather={weather} unit={unit} /></div>
-        <CitySummaries unit={unit} />
-        <footer>Weatherly <span>·</span> Current conditions and forecast panels use live data; other-city cards remain sample data.</footer>
+        <CitySummaries cities={cityWeather} status={cityWeatherStatus} unit={unit} />
+        <footer>Weatherly <span>·</span> Weather information is provided by OpenWeather.</footer>
       </main>
     </div>
   );
