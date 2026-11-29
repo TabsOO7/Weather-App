@@ -4,7 +4,7 @@ A responsive React weather dashboard for the Web Development practical assignmen
 
 ## Student details
 
-- Student name: **Taveni Munguya**
+- Student name: **Tabeni Munguya**
 - Student number: **24-10-105**
 - Programme: **Bachelor of Software Engineering**
 
@@ -83,11 +83,11 @@ Captured from the running local application with live weather data:
 
 ![Unknown city error and retry state](docs/screenshots/error-mobile.png)
 
-## Attribution and AI assistance
+## AI Assistance and Attribution
 
-Weather data and weather icon codes are provided by OpenWeather. The interface uses Unicode symbols and CSS; no third-party image assets are bundled.
+AI tools were used selectively for architectural guidance and implementation help with the server-side OpenWeather integration, geocoding and city resolution, three-hour forecast aggregation and timezone handling, React components, temperature conversion, asynchronous loading and error states, environment-variable configuration, automated tests, and Vercel deployment troubleshooting. AI assistance supported parts of the development process; it did not replace the full development and verification work. The student is responsible for reviewing and understanding the submitted application and for following university disclosure requirements.
 
-AI assistance contributed to OpenWeather API integration, geocoding and city selection, forecast aggregation and timezone handling, React component implementation, loading and error handling, temperature conversion, environment-variable handling, Vercel configuration troubleshooting, test creation/debugging, and documentation. The student remains responsible for reviewing and understanding the code and submitting it in accordance with university rules.
+Weather data and condition icons come from OpenWeather; condition icons are loaded from OpenWeather's icon service. The project uses React, React DOM, Vite, Vitest, and React Testing Library. The interface's remaining symbols are Unicode/CSS; no other third-party image assets are bundled.
 
 ## Repository and deployment
 
