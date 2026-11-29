@@ -52,3 +52,41 @@ export function selectUpcomingForecast(entries, currentTime, horizonHours = 24) 
     .filter((entry) => Number.isFinite(entry.time) && entry.time > currentTime && entry.time <= horizon)
     .sort((left, right) => left.time - right.time);
 }
+
+export function groupForecastByLocalDay(entries, timezoneOffset, todayLocalDate) {
+  const groups = new Map();
+
+  for (const entry of entries) {
+    if (!Number.isFinite(entry.time) || !Number.isFinite(entry.temperature)) continue;
+    const localTime = new Date((entry.time + timezoneOffset) * 1_000);
+    const localDate = [
+      localTime.getUTCFullYear(),
+      String(localTime.getUTCMonth() + 1).padStart(2, '0'),
+      String(localTime.getUTCDate()).padStart(2, '0'),
+    ].join('-');
+    if (localDate === todayLocalDate) continue;
+
+    if (!groups.has(localDate)) groups.set(localDate, []);
+    groups.get(localDate).push({ ...entry, localHour: localTime.getUTCHours() });
+  }
+
+  return [...groups.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .slice(0, 5)
+    .map(([date, items]) => {
+      const representative = items.reduce((best, item) => (
+        Math.abs(item.localHour - 12) < Math.abs(best.localHour - 12) ? item : best
+      ));
+      const [year, month, day] = date.split('-').map(Number);
+      const localDate = new Date(Date.UTC(year, month - 1, day));
+      return {
+        date,
+        day: new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' }).format(localDate),
+        dateLabel: new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(localDate),
+        high: Math.max(...items.map((item) => item.temperature)),
+        low: Math.min(...items.map((item) => item.temperature)),
+        description: representative.description,
+        icon: representative.icon,
+      };
+    });
+}
