@@ -18,7 +18,7 @@ Recorded 29 November 2026. Automated tests use controlled fixtures. Live API and
 | Last successful update | Shows update time in selected city local time | Backend returns `fetchedAt`; dashboard test verifies local footer time | PASS |
 | Unit/API error handling | Sanitizes provider failures and rate limits | Covered by endpoint tests for auth failure, rate limiting, timeout, and network errors | PASS |
 | Local live API | Returns real data for all four required cities | With host system CA enabled, Ndola, Lusaka, London, and New York (New York State) returned current data and 40 forecast records | PASS |
-| Public site and API | Accessible without Vercel sign-in and serves live data | Public page returned HTTP 200; Ndola, Lusaka, London, and New York endpoints returned live data and 40 forecast records | PASS |
+| Public site and API | Accessible without Vercel sign-in and serves the final live data schema | Earlier production revision returned HTTP 200 and 40 records for all four cities. Vercel reports the latest build completed, but direct requests to recheck the new `fetchedAt` and forecast min/max fields timed out from this environment | PARTIAL |
 | Mobile page overflow | No horizontal page overflow at mobile width | Chrome DevTools measured 390 px viewport, 375 px document scroll width; hourly forecast scrolls within its panel | PASS |
 | Screenshots | Genuine desktop, mobile, unit, search, and error evidence | Captured under `docs/screenshots/` | PASS |
 | Automated suite | All tests pass | `npm test -- --reporter=dot`: 3 files, 31 tests passed | PASS |

@@ -67,7 +67,7 @@ Temperatures are stored in Celsius and converted for display using `F = C * 9/5 
 
 ## Testing and known limitations
 
-See [TESTING.md](TESTING.md) for actual automated and manual check results. The automated suite uses fixtures; live API checks are recorded separately. The public deployment serves current weather and forecast data for Ndola, Lusaka, London, and New York. Chrome was used to inspect the desktop and mobile layouts and capture genuine screenshots.
+See [TESTING.md](TESTING.md) for actual automated and manual check results. The automated suite uses fixtures; live API checks are recorded separately. The public deployment previously returned current weather and forecast data for Ndola, Lusaka, London, and New York. Vercel reports the latest build completed, but a direct recheck of the latest forecast response fields timed out from this environment. Chrome was used to inspect the desktop and mobile layouts and capture genuine screenshots.
 
 Daily extrema are estimates from the provider's available three-hour forecast samples, not guaranteed full-day measurements. Live data requires a valid OpenWeather key, network access, and available provider quota; partial forecast dates are labelled.
 
@@ -95,4 +95,4 @@ Weather data and condition icons come from OpenWeather; condition icons are load
 
 - GitHub: https://github.com/TabsOO7/Weather-App
 - Vercel deployment URL supplied for verification: https://weather-app-seven-eosin-14.vercel.app/
-- Deployment status: **Public page and live API verified for all four required locations.**
+- Deployment status: **Vercel reports the latest build complete; latest live API schema recheck timed out.**
