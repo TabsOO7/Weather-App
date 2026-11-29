@@ -5,7 +5,7 @@ A responsive React weather dashboard for the Web Development practical assignmen
 ## Student details
 
 - Student name: **Tabeni Munguya**
-- Student number: **24-10-105**
+- Student number: **2410105**
 - Programme: **Bachelor of Software Engineering**
 
 ## Features
