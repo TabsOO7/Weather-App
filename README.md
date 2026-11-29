@@ -4,8 +4,9 @@ A responsive React weather dashboard for the Web Development practical assignmen
 
 ## Student details
 
-- Student name: **[Enter your name]**
-- Student ID: **[Enter your student ID]**
+- Student name: **Taveni Munguya**
+- Student number: **24-10-105**
+- Programme: **Bachelor of Software Engineering**
 
 ## Features
 
@@ -66,7 +67,7 @@ Temperatures are stored in Celsius and converted for display using `F = C * 9/5 
 
 ## Testing and known limitations
 
-See [TESTING.md](TESTING.md) for actual automated and manual check results. The automated suite uses fixtures; live API checks are recorded separately. The deployment URL responds publicly and the Ndola and Lusaka API routes return live data. London and New York in the deployed revision still require a city-resolution update. Browser-based viewport checks and genuine screenshots have not been completed.
+See [TESTING.md](TESTING.md) for actual automated and manual check results. The automated suite uses fixtures; live API checks are recorded separately. The public deployment serves current weather and forecast data for Ndola, Lusaka, London, and New York. Chrome was used to inspect the desktop and mobile layouts and capture genuine screenshots.
 
 ## Screenshots
 
@@ -84,10 +85,12 @@ Captured from the running local application with live weather data:
 
 ## Attribution and AI assistance
 
-Weather data and weather icon codes are provided by OpenWeather. The interface uses Unicode symbols and CSS; no third-party image assets are bundled. AI assistance was used during implementation and documentation. Review the code and follow university rules for disclosing AI assistance.
+Weather data and weather icon codes are provided by OpenWeather. The interface uses Unicode symbols and CSS; no third-party image assets are bundled.
+
+AI assistance contributed to OpenWeather API integration, geocoding and city selection, forecast aggregation and timezone handling, React component implementation, loading and error handling, temperature conversion, environment-variable handling, Vercel configuration troubleshooting, test creation/debugging, and documentation. The student remains responsible for reviewing and understanding the code and submitting it in accordance with university rules.
 
 ## Repository and deployment
 
 - GitHub: https://github.com/TabsOO7/Weather-App
 - Vercel deployment URL supplied for verification: https://weather-app-seven-eosin-14.vercel.app/
-- Deployment status: **Public page verified; Ndola and Lusaka live API verified; London/New York geocoding fix is being deployed.**
+- Deployment status: **Public page and live API verified for all four required locations.**
