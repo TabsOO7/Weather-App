@@ -1,0 +1,10 @@
+img.weather-icon--remote {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+img.weather-icon--remote.hero-icon {
+  width: 68px;
+  height: 68px;
+}

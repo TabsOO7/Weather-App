@@ -1,26 +1,36 @@
-import { currentWeather } from '../data/sampleWeather.js';
 import WeatherIcon from './WeatherIcon.jsx';
+import { formatLocationDateTime, formatTemperature, formatTemperatureWithUnit, formatWindSpeed } from '../lib/weatherFormatting.js';
 
-export default function CurrentWeather({ unit }) {
-  const weather = currentWeather;
+export default function CurrentWeather({ weather, unit, status, error }) {
+  if (!weather) {
+    return (
+      <section className="current-card current-status" aria-live="polite">
+        <span className="eyebrow">CURRENT WEATHER</span>
+        <p>{status === 'loading' ? 'Loading live weather for Ndola…' : error || 'Live weather is unavailable.'}</p>
+      </section>
+    );
+  }
+
+  const { location, current, today } = weather;
+  const localDateTime = formatLocationDateTime(current.observedAt, location.timezoneOffset);
   return (
     <section className="current-card" aria-labelledby="current-title">
-      <div className="current-topline"><span className="eyebrow">CURRENT WEATHER</span><span className="updated"><span /> Updated just now</span></div>
+      <div className="current-topline"><span className="eyebrow">CURRENT WEATHER</span><span className="updated"><span /> Live observation</span></div>
       <div className="current-main">
         <div className="place-block">
-          <div className="location"><span aria-hidden="true">⌖</span><h1 id="current-title">{weather.city}</h1><span className="pin">⌄</span></div>
-          <p className="country">{weather.country}</p>
-          <p className="date-line">{weather.date} <span>·</span> 9:41 AM</p>
+          <div className="location"><span aria-hidden="true">⌖</span><h1 id="current-title">{location.name}</h1></div>
+          <p className="country">{location.state ? `${location.state}, ` : ''}{location.country}</p>
+          <p className="date-line">{localDateTime.date} <span>·</span> {localDateTime.time}</p>
         </div>
-        <div className="temperature-block"><WeatherIcon type="sun-cloud" className="hero-icon"/><div><div className="temperature">{weather.temperatures[unit]}<span>°{unit}</span></div><p>{weather.condition}</p></div></div>
+        <div className="temperature-block"><WeatherIcon type={current.icon} className="hero-icon"/><div><div className="temperature">{formatTemperature(current.temperature, unit)}<span>{Number.isFinite(current.temperature) ? `°${unit}` : ''}</span></div><p>{current.description}</p></div></div>
       </div>
       <div className="current-bottom">
-        <div className="feels-like"><span>Feels like</span><strong>{weather.feelsLike[unit]}°</strong></div>
-        <div className="high-low"><span>H:<b>{weather.high[unit]}°</b></span><span>L:<b>{weather.low[unit]}°</b></span></div>
+        <div className="feels-like"><span>Feels like</span><strong>{formatTemperatureWithUnit(current.feelsLike, unit)}</strong></div>
+        <div className="high-low"><span>H:<b>{formatTemperatureWithUnit(today.high, unit)}</b></span><span>L:<b>{formatTemperatureWithUnit(today.low, unit)}</b></span></div>
         <div className="metric-list">
-          <div><span className="metric-icon">◌</span><span>Humidity</span><strong>{weather.humidity}%</strong></div>
-          <div><span className="metric-icon">≋</span><span>Wind</span><strong>{weather.wind}</strong></div>
-          <div><span className="metric-icon">◉</span><span>Visibility</span><strong>{weather.visibility}</strong></div>
+          <div><span className="metric-icon">◌</span><span>Humidity</span><strong>{current.humidity ?? '—'}{current.humidity == null ? '' : '%'}</strong></div>
+          <div><span className="metric-icon">≋</span><span>Wind</span><strong>{formatWindSpeed(current.windSpeed, unit)}</strong></div>
+          <div><span className="metric-icon">◉</span><span>Visibility</span><strong>{current.visibility == null ? '—' : `${(current.visibility / 1_000).toFixed(0)} km`}</strong></div>
         </div>
       </div>
     </section>
