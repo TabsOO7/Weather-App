@@ -1,0 +1,18 @@
+.day-condition {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 380px) {
+  .metric-list {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 9px 14px;
+  }
+
+  .metric-list > div {
+    min-width: calc(50% - 7px);
+  }
+}

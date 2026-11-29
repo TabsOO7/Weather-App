@@ -9,3 +9,19 @@
 .retry-button:hover {
   background: #3f70d0;
 }
+
+.loading-indicator {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border: 2px solid #dce6fb;
+  border-top-color: #5384e8;
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: weather-spin 0.8s linear infinite;
+}
+
+@keyframes weather-spin {
+  to { transform: rotate(360deg); }
+}

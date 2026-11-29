@@ -7,7 +7,7 @@ export default function CurrentWeather({ weather, unit, status, error, onRetry }
     return (
       <section className="current-card current-status" aria-live="polite">
         <span className="eyebrow">CURRENT WEATHER</span>
-        <p role={status === 'error' ? 'alert' : 'status'}>{status === 'loading' ? 'Loading live weather…' : status === 'choosing' ? 'Several locations match. Choose one below.' : error || 'Live weather is unavailable.'}</p>
+        <p role={status === 'error' ? 'alert' : 'status'}>{status === 'loading' && <span className="loading-indicator" aria-hidden="true" />}{status === 'loading' ? 'Loading live weather…' : status === 'choosing' ? 'Several locations match. Choose one below.' : error || 'Live weather is unavailable.'}</p>
         {status === 'error' && <button className="retry-button" type="button" onClick={onRetry}>Try again</button>}
       </section>
     );

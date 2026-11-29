@@ -48,6 +48,24 @@ describe('WeatherApp', () => {
     expect(document.querySelector('.day-list')?.textContent).toContain('Today');
   });
 
+  it('announces a loading state while the default weather request is pending', async () => {
+    let resolveDefault;
+    vi.stubGlobal('fetch', vi.fn((input) => {
+      const url = new URL(input, 'http://localhost');
+      const city = url.searchParams.get('city') || 'Ndola';
+      if (city === 'Ndola') {
+        return new Promise((resolve) => { resolveDefault = resolve; });
+      }
+      return Promise.resolve({ ok: true, json: async () => makeWeather(city) });
+    }));
+    render(<WeatherApp />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading live weather');
+    expect(document.querySelector('.loading-indicator')).toBeInTheDocument();
+    resolveDefault({ ok: true, json: async () => makeWeather('Ndola') });
+    expect(await screen.findByRole('heading', { name: 'Ndola' })).toBeInTheDocument();
+  });
+
   it('converts live values when the temperature unit changes', async () => {
     mockFetch();
     render(<WeatherApp />);
